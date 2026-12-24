@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Emotion Recognition from Speech | VocalSense AI{% endblock %}
+
+{% block content %}
+<section class="row align-items-center g-4 g-lg-5 mb-5">
+  <div class="col-lg-7">
+    <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(168, 85, 247, 0.45); color: #e9d5ff;">
+      <i class="bi bi-stars me-1" aria-hidden="true"></i>Deep Learning Speech Signal Intelligence
+    </span>
+    <h1 class="display-5 fw-bold ser-section-title mb-3">
+      Emotion Recognition from <span class="ser-text-gradient">Speech</span>
+    </h1>
+    <p class="lead text-secondary mb-4">
+      An end-to-end Speech Emotion Recognition (SER) platform combining Librosa acoustic feature extraction
+      (MFCC, Chroma, Mel Spectrogram, ZCR, Spectral Centroid) with a trained TensorFlow/Keras LSTM neural network
+      to classify human vocal emotions with transparent probability diagnostics.
+    </p>
+
+    <div class="d-flex flex-wrap gap-3 mb-4">
+      <a href="{{ url_for('upload_page') }}" class="btn btn-ser-primary btn-lg">
+        <i class="bi bi-mic-fill me-2" aria-hidden="true"></i>Start Analysis
+      </a>
+      <a href="{{ url_for('evaluation_page') }}" class="btn btn-ser-outline btn-lg">
+        <i class="bi bi-graph-up-arrow me-2" aria-hidden="true"></i>Model Evaluation
+      </a>
+    </div>
+
+    {% if not model_ready %}
+      <div class="ser-card p-3 border-warning border-opacity-50">
+        <div class="d-flex align-items-start gap-2 text-warning">
+          <i class="bi bi-info-circle-fill mt-1" aria-hidden="true"></i>
+          <div>
+            <strong>Setup Needed Before Prediction:</strong> {{ model_status_message }}
+          </div>
+        </div>
+      </div>
+    {% elif eval_data %}
+      <div class="row g-3 mt-1">
+        <div class="col-6 col-sm-4">
+          <div class="ser-kpi">
+            <div class="ser-kpi-label">Test Accuracy</div>
+            <div class="ser-kpi-value">{{ "%.1f"|format(eval_data.test_metrics.accuracy * 100) }}%</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4">
+          <div class="ser-kpi">
+            <div class="ser-kpi-label">Validation Acc</div>
+            <div class="ser-kpi-value">{{ "%.1f"|format(eval_data.validation_metrics.accuracy * 100) }}%</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-4">
+          <div class="ser-kpi">
+            <div class="ser-kpi-label">Emotion Classes</div>
+            <div class="ser-kpi-value">{{ eval_data.classes|length }}</div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="ser-card ser-card-highlight p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="text-uppercase small fw-semibold text-info">Acoustic Signal Pipeline</span>
+        <span class="badge text-bg-dark border border-secondary">22.05 kHz &bull; 40 MFCC</span>
+      </div>
+
+      <div class="ser-wave-bars my-4" aria-hidden="true">
+        {% for i in range(1, 19) %}
+          <span class="ser-wave-bar" style="--i: {{ i }};"></span>
+        {% endfor %}
+      </div>
+
+      <h2 class="h6 text-uppercase text-muted mb-3">Supported Emotion Categories</h2>
+      <div class="d-flex flex-wrap gap-2">
+        {% for key in supported_emotions %}
+          {% set meta = emotion_meta[key] %}
+          <span class="ser-emotion-chip" style="--chip-color: {{ meta.color }}; --chip-bg: {{ meta.accent }};">
+            <i class="bi {{ meta.icon }}" style="color: {{ meta.color }};" aria-hidden="true"></i>
+            <span>{{ meta.label }}</span>
+          </span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="pipeline-heading" class="mb-4">
+  <h2 id="pipeline-heading" class="h4 ser-section-title mb-4">System Architecture &amp; Processing Stages</h2>
+  <div class="row g-4">
+    <div class="col-md-6 col-lg-3">
+      <article class="ser-card p-4 h-100">
+        <div class="fs-3 text-info mb-2"><i class="bi bi-sliders" aria-hidden="true"></i></div>
+        <h3 class="h5 mb-2">1. Signal Preprocessing</h3>
+        <p class="text-secondary small mb-0">
+          Resamples speech to 22,050 Hz mono, reduces background noise, trims leading/trailing silence,
+          peak-normalizes amplitude, and standardizes duration to 3.0 seconds.
+        </p>
+      </article>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+      <article class="ser-card p-4 h-100">
+        <div class="fs-3 text-primary mb-2"><i class="bi bi-activity" aria-hidden="true"></i></div>
+        <h3 class="h5 mb-2">2. Feature Extraction</h3>
+        <p class="text-secondary small mb-0">
+          Extracts 40-band MFCC temporal sequences (130 &times; 40) alongside Mel Spectrograms, Chroma,
+          Zero Crossing Rate, and Spectral Centroid descriptors.
+        </p>
+      </article>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+      <article class="ser-card p-4 h-100">
+        <div class="fs-3 text-warning mb-2"><i class="bi bi-diagram-3" aria-hidden="true"></i></div>
+        <h3 class="h5 mb-2">3. LSTM Deep Model</h3>
+        <p class="text-secondary small mb-0">
+          Stacked LSTM sequence layers with Batch Normalization, Dropout regularization, Dense projection,
+          and Softmax classification, benchmarked against a 1D-CNN.
+        </p>
+      </article>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+      <article class="ser-card p-4 h-100">
+        <div class="fs-3 text-success mb-2"><i class="bi bi-shield-check" aria-hidden="true"></i></div>
+        <h3 class="h5 mb-2">4. Leakage-Free Eval</h3>
+        <p class="text-secondary small mb-0">
+          Speaker-disjoint train/validation/test splitting prevents speaker memorization and reports
+          honest confusion matrices, precision, recall, and F1-scores.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+{% endblock %}

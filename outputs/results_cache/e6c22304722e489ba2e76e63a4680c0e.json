@@ -1,0 +1,106 @@
+{
+  "model_used": "LSTM",
+  "predicted_emotion": "Angry",
+  "predicted_key": "angry",
+  "confidence": 42.15,
+  "primary_meta": {
+    "key": "angry",
+    "label": "Angry",
+    "probability": 42.15,
+    "color": "#ef4444",
+    "accent": "rgba(239, 68, 68, 0.20)",
+    "icon": "bi-emoji-angry-fill",
+    "emoji": "\ud83d\ude20",
+    "description": "High vocal energy, sharper spectral centroid, and elevated zero-crossing dynamics."
+  },
+  "probabilities": [
+    {
+      "key": "angry",
+      "label": "Angry",
+      "probability": 42.15,
+      "color": "#ef4444",
+      "accent": "rgba(239, 68, 68, 0.20)",
+      "icon": "bi-emoji-angry-fill",
+      "emoji": "\ud83d\ude20",
+      "description": "High vocal energy, sharper spectral centroid, and elevated zero-crossing dynamics."
+    },
+    {
+      "key": "happy",
+      "label": "Happy",
+      "probability": 38.03,
+      "color": "#22c55e",
+      "accent": "rgba(34, 197, 94, 0.20)",
+      "icon": "bi-emoji-laughing-fill",
+      "emoji": "\ud83d\ude04",
+      "description": "Elevated pitch variability, energetic vocal bursts, and bright spectral tilt."
+    },
+    {
+      "key": "neutral",
+      "label": "Neutral",
+      "probability": 10.62,
+      "color": "#94a3b8",
+      "accent": "rgba(148, 163, 184, 0.20)",
+      "icon": "bi-emoji-neutral-fill",
+      "emoji": "\ud83d\ude10",
+      "description": "Balanced vocal amplitude, steady pitch contour, and moderate speech cadence."
+    },
+    {
+      "key": "fearful",
+      "label": "Fearful",
+      "probability": 6.76,
+      "color": "#a855f7",
+      "accent": "rgba(168, 85, 247, 0.20)",
+      "icon": "bi-exclamation-triangle-fill",
+      "emoji": "\ud83d\ude28",
+      "description": "Irregular formant transitions, raised fundamental frequency, and tense articulation."
+    },
+    {
+      "key": "disgust",
+      "label": "Disgust",
+      "probability": 1.33,
+      "color": "#84cc16",
+      "accent": "rgba(132, 204, 22, 0.20)",
+      "icon": "bi-emoji-expressionless-fill",
+      "emoji": "\ud83e\udd22",
+      "description": "Lowered resonance emphasis, compressed dynamic range, and distinctive cepstral cues."
+    },
+    {
+      "key": "sad",
+      "label": "Sad",
+      "probability": 1.12,
+      "color": "#38bdf8",
+      "accent": "rgba(56, 189, 248, 0.20)",
+      "icon": "bi-emoji-frown-fill",
+      "emoji": "\ud83d\ude22",
+      "description": "Lower vocal intensity, slower articulation rate, and reduced high-frequency energy."
+    }
+  ],
+  "audio_metadata": {
+    "sample_rate": 22050,
+    "original_duration": 6.58,
+    "trimmed_duration": 3.97,
+    "standardized_duration": 3.0,
+    "num_samples": 66150,
+    "rms_energy": 0.0955
+  },
+  "feature_summary": {
+    "mfcc_mean": -11.101,
+    "mfcc_std": 56.191,
+    "chroma_mean": 0.308,
+    "zcr_mean": 0.1346,
+    "spectral_centroid_hz": 2498.8,
+    "mel_db_mean": -57.24,
+    "mfcc_shape": [
+      130,
+      40
+    ]
+  },
+  "visualizations": {
+    "waveform": "e6c22304722e489ba2e76e63a4680c0e_waveform.png",
+    "mfcc": "e6c22304722e489ba2e76e63a4680c0e_mfcc.png",
+    "mel_spectrogram": "e6c22304722e489ba2e76e63a4680c0e_mel.png"
+  },
+  "result_id": "e6c22304722e489ba2e76e63a4680c0e",
+  "display_filename": "irenehebo-mujer_llorando-209276.mp3",
+  "audio_filename": "e6c22304722e489ba2e76e63a4680c0e.mp3"
+}

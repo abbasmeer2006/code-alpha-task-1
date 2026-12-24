@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Upload Audio | Emotion Recognition from Speech{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="mb-4">
+      <h1 class="h2 ser-section-title mb-2">Upload Speech Audio for Emotion Analysis</h1>
+      <p class="text-secondary mb-0">
+        Upload a recorded voice clip (WAV, MP3, OGG, FLAC, or M4A, up to {{ max_upload_mb }} MB).
+        The audio is processed using Librosa and classified by the trained neural network.
+      </p>
+    </div>
+
+    {% if not model_ready %}
+      <section class="ser-card p-4 mb-4 border-warning border-opacity-50" aria-label="Model setup workflow">
+        <h2 class="h5 text-warning mb-2">
+          <i class="bi bi-wrench-adjustable-circle me-2" aria-hidden="true"></i>Trained Model Not Found
+        </h2>
+        <p class="text-secondary mb-3">{{ model_status_message }}</p>
+        <div class="bg-dark rounded-3 p-3 border border-secondary border-opacity-25">
+          <p class="small text-muted mb-2">Run these commands in the project root to download RAVDESS and train the model:</p>
+          <pre class="mb-0 text-info small"><code>python -m src.dataset_loader --download ravdess
+python -m src.train_model --epochs 50</code></pre>
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="ser-card ser-card-highlight p-4 p-md-5">
+      <form
+        id="upload-analyze-form"
+        action="{{ url_for('analyze_audio') }}"
+        method="POST"
+        enctype="multipart/form-data"
+      >
+        <div id="audio-dropzone" class="ser-dropzone mb-4">
+          <input
+            id="audio-file-input"
+            class="ser-file-input"
+            type="file"
+            name="audio_file"
+            accept=".wav,.mp3,.ogg,.flac,.m4a,.webm,audio/*"
+            required
+            aria-label="Select speech audio file"
+          >
+          <div class="fs-1 text-info mb-2">
+            <i class="bi bi-file-earmark-music" aria-hidden="true"></i>
+          </div>
+          <h2 class="h5 mb-1">Drag &amp; drop an audio file here, or click to browse</h2>
+          <p class="text-muted small mb-0">
+            Supported: WAV, MP3, OGG, FLAC, M4A &bull; Duration: 0.3s to 60s &bull; Max {{ max_upload_mb }} MB
+          </p>
+        </div>
+
+        <div id="upload-preview-card" class="ser-card p-3 mb-4" hidden>
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+            <div class="min-w-0">
+              <div class="small text-muted">Selected Audio File</div>
+              <div id="preview-filename" class="fw-semibold text-light ser-break-word">-</div>
+            </div>
+            <div class="d-flex gap-3 flex-shrink-0">
+              <div>
+                <div class="small text-muted">Size</div>
+                <div id="preview-filesize" class="fw-semibold text-info">-</div>
+              </div>
+              <div>
+                <div class="small text-muted">Duration</div>
+                <div id="preview-duration" class="fw-semibold text-info">-</div>
+              </div>
+            </div>
+          </div>
+
+          <label for="preview-audio-player" class="form-label small text-muted mb-1">Audio Playback Preview</label>
+          <audio id="preview-audio-player" class="w-100" controls preload="metadata"></audio>
+        </div>
+
+        <div class="row g-3 align-items-end">
+          <div class="col-md-6">
+            <label for="model-type-select" class="form-label fw-semibold">Deep Learning Architecture</label>
+            <select id="model-type-select" name="model_type" class="form-select bg-dark text-light border-secondary">
+              {% if cnn_available %}
+                <option value="ensemble" selected>Ensemble: BiLSTM + 1D-CNN (Recommended, Multi-Window)</option>
+              {% endif %}
+              <option value="lstm" {% if not cnn_available %}selected{% endif %}>BiLSTM (Temporal Sequence Model)</option>
+              {% if cnn_available %}
+                <option value="cnn">1D-CNN (Spectral-Temporal Model)</option>
+              {% endif %}
+            </select>
+          </div>
+          <div class="col-md-6 d-grid">
+            <button
+              id="analyze-submit-btn"
+              type="submit"
+              class="btn btn-ser-primary btn-lg"
+              {% if not model_ready %}disabled{% endif %}
+            >
+              <i class="bi bi-cpu-fill me-2" aria-hidden="true"></i>Analyze Emotion
+            </button>
+          </div>
+        </div>
+
+        <div id="analyze-loading-state" class="mt-4" hidden>
+          <div class="d-flex align-items-center gap-2 text-info small mb-2" role="status" aria-live="polite">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span>Preprocessing speech signal, extracting MFCC features, and running neural inference...</span>
+          </div>
+          <progress class="ser-progress" aria-label="Analyzing speech audio"></progress>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

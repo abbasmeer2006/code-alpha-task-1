@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}Model Performance Evaluation | Emotion Recognition from Speech{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h2 ser-section-title mb-1">Model Performance Evaluation</h1>
+    <p class="text-secondary mb-0">
+      Honest evaluation separating <strong>Validation</strong> (hyperparameter/checkpoint tuning)
+      from <strong>Held-Out Test Performance</strong> on unseen speakers.
+    </p>
+  </div>
+  <a href="{{ url_for('upload_page') }}" class="btn btn-ser-primary flex-shrink-0">
+    <i class="bi bi-mic-fill me-2" aria-hidden="true"></i>Test With Audio
+  </a>
+</div>
+
+{% if not eval_data %}
+  <section class="ser-card p-4 border-warning border-opacity-50">
+    <h2 class="h5 text-warning mb-2">
+      <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>Evaluation Metrics Not Generated Yet
+    </h2>
+    <p class="text-secondary mb-3">
+      Train the model on a downloaded speech emotion dataset (RAVDESS, TESS, or EMO-DB) to generate
+      training/validation curves, confusion matrices, and test classification reports.
+    </p>
+    <pre class="bg-dark rounded-3 p-3 text-info small mb-0"><code>python -m src.dataset_loader --download ravdess
+python -m src.train_model --epochs 50</code></pre>
+  </section>
+{% else %}
+  <!-- Dataset & Split Overview -->
+  <section class="row g-3 mb-4" aria-label="Dataset split summary">
+    <div class="col-6 col-md-3">
+      <div class="ser-kpi">
+        <div class="ser-kpi-label">Dataset(s)</div>
+        <div class="ser-kpi-value fs-5">{{ eval_data.dataset_summary.datasets_used|join(", ") }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="ser-kpi">
+        <div class="ser-kpi-label">Total / Speakers</div>
+        <div class="ser-kpi-value fs-5">
+          {{ eval_data.dataset_summary.total_samples }} / {{ eval_data.dataset_summary.unique_speakers }}
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="ser-kpi">
+        <div class="ser-kpi-label">Split Counts (Tr/Va/Te)</div>
+        <div class="ser-kpi-value fs-5">
+          {{ eval_data.dataset_summary.train_samples }} / {{ eval_data.dataset_summary.val_samples }} / {{ eval_data.dataset_summary.test_samples }}
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="ser-kpi">
+        <div class="ser-kpi-label">Speaker Leakage Check</div>
+        <div class="ser-kpi-value fs-5 text-success">
+          {% if eval_data.dataset_summary.speaker_disjoint %}Disjoint Speakers{% else %}Stratified{% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Clear Separation: Training vs Validation vs Test -->
+  <section class="row g-4 mb-4" aria-label="Training, Validation, and Test Performance">
+    <div class="col-lg-4">
+      <div class="ser-card p-4 h-100">
+        <span class="badge text-bg-secondary mb-2">Training Split</span>
+        <h2 class="h5 mb-3">Training Fit ({{ eval_data.training_summary.epochs_completed }} Epochs)</h2>
+        <ul class="list-unstyled mb-0 d-grid gap-2 text-secondary">
+          <li class="d-flex justify-content-between">
+            <span>Final Train Accuracy</span>
+            <strong class="text-light">{{ "%.2f"|format(eval_data.training_summary.final_train_accuracy * 100) }}%</strong>
+          </li>
+          <li class="d-flex justify-content-between">
+            <span>Best Train Accuracy</span>
+            <strong class="text-light">{{ "%.2f"|format(eval_data.training_summary.best_train_accuracy * 100) }}%</strong>
+          </li>
+          <li class="d-flex justify-content-between">
+            <span>Final Train Loss</span>
+            <strong class="text-light">{{ "%.4f"|format(eval_data.training_summary.final_train_loss) }}</strong>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="ser-card p-4 h-100 border-info border-opacity-50">
+        <span class="badge text-bg-info mb-2">Validation Split (Model Selection)</span>
+        <h2 class="h5 mb-3">Validation Performance ({{ eval_data.validation_metrics.num_samples }} samples)</h2>
+        <ul class="list-unstyled mb-0 d-grid gap-2 text-secondary">
+          <li class="d-flex justify-content-between">
+            <span>Validation Accuracy</span>
+            <strong class="text-info">{{ "%.2f"|format(eval_data.validation_metrics.accuracy * 100) }}%</strong>
+          </li>
+          <li class="d-flex justify-content-between">
+            <span>Validation Loss</span>
+            <strong class="text-light">{{ "%.4f"|format(eval_data.validation_metrics.loss) }}</strong>
+          </li>
+          <li class="d-flex justify-content-between">
+            <span>Validation Macro F1</span>
+            <strong class="text-light">{{ "%.2f"|format(eval_data.validation_metrics.macro_f1 * 100) }}%</strong>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="ser-card ser-card-highlight p-4 h-100">
+        <span class="badge text-bg-success mb-2">Held-Out Test Split (Unseen Speakers)</span>
+        <h2 class="h5 mb-3">Test Performance ({{ eval_data.test_metrics.num_samples }} samples)</h2>
+        <ul class="list-unstyled mb-0 d-grid gap-2 text-secondary">
+          <li class="d-flex justify-content-between">
+            <span>Test Accuracy</span>
+            <strong class="text-success">{{ "%.2f"|format(eval_data.test_metrics.accuracy * 100) }}%</strong>
+          </li>
+          <li class="d-flex justify-content-between">
+            <span>Test Loss</span>
+            <strong class="text-light">{{ "%.4f"|format(eval_data.test_metrics.loss) }}</strong>
+          </li>
+          <li class="d-flex justify-content-between">
+            <span>Macro Precision / Recall / F1</span>
+            <strong class="text-light">
+              {{ "%.1f"|format(eval_data.test_metrics.macro_precision * 100) }}% /
+              {{ "%.1f"|format(eval_data.test_metrics.macro_recall * 100) }}% /
+              {{ "%.1f"|format(eval_data.test_metrics.macro_f1 * 100) }}%
+            </strong>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Learning Curves -->
+  <section class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="ser-card p-4 h-100">
+        <h2 class="h5 mb-3">Training vs. Validation Accuracy</h2>
+        <div style="height: 270px;">
+          <canvas id="eval-accuracy-chart" aria-label="Training and validation accuracy chart"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="ser-card p-4 h-100">
+        <h2 class="h5 mb-3">Training vs. Validation Loss</h2>
+        <div style="height: 270px;">
+          <canvas id="eval-loss-chart" aria-label="Training and validation loss chart"></canvas>
+        </div>
+      </div>
+    </div>
+    <script id="eval-history-data" type="application/json">{{ eval_data.history|tojson }}</script>
+  </section>
+
+  <!-- Confusion Matrix & Classification Report -->
+  <section class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="ser-card p-4 h-100">
+        <h2 class="h5 mb-3">Test Set Confusion Matrix</h2>
+        <figure class="ser-figure">
+          <img
+            src="{{ url_for('serve_output_image', category='evaluation', filename=eval_data.charts.confusion_matrix) }}"
+            alt="Confusion matrix heatmap on held-out test speakers"
+            width="1148"
+            height="924"
+            loading="lazy"
+          >
+          <figcaption>Evaluated strictly on held-out test speakers unseen during training and validation.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="ser-card p-4 h-100">
+        <h2 class="h5 mb-3">Test Set Classification Report</h2>
+        <div class="table-responsive">
+          <table class="table table-striped ser-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Emotion</th>
+                <th scope="col" class="text-end">Precision</th>
+                <th scope="col" class="text-end">Recall</th>
+                <th scope="col" class="text-end">F1-Score</th>
+                <th scope="col" class="text-end">Support</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cls in eval_data.classes %}
+                {% set row = eval_data.test_metrics.classification_report[cls] %}
+                <tr>
+                  <td class="fw-semibold text-capitalize">{{ cls }}</td>
+                  <td class="text-end">{{ "%.2f"|format(row["precision"] * 100) }}%</td>
+                  <td class="text-end">{{ "%.2f"|format(row["recall"] * 100) }}%</td>
+                  <td class="text-end">{{ "%.2f"|format(row["f1-score"] * 100) }}%</td>
+                  <td class="text-end">{{ row["support"]|int }}</td>
+                </tr>
+              {% endfor %}
+              <tr class="table-active">
+                <td class="fw-bold">Macro Average</td>
+                <td class="text-end fw-bold">{{ "%.2f"|format(eval_data.test_metrics.macro_precision * 100) }}%</td>
+                <td class="text-end fw-bold">{{ "%.2f"|format(eval_data.test_metrics.macro_recall * 100) }}%</td>
+                <td class="text-end fw-bold">{{ "%.2f"|format(eval_data.test_metrics.macro_f1 * 100) }}%</td>
+                <td class="text-end fw-bold">{{ eval_data.test_metrics.num_samples }}</td>
+              </tr>
+              <tr>
+                <td class="fw-bold">Weighted F1</td>
+                <td class="text-end" colspan="2">&mdash;</td>
+                <td class="text-end fw-bold">{{ "%.2f"|format(eval_data.test_metrics.weighted_f1 * 100) }}%</td>
+                <td class="text-end">{{ eval_data.test_metrics.num_samples }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {% if eval_data.cnn_comparison %}
+    <section class="ser-card p-4" aria-labelledby="comparison-heading">
+      <h2 id="comparison-heading" class="h5 mb-3">Architecture Comparison: LSTM vs. 1D-CNN</h2>
+      <div class="table-responsive">
+        <table class="table ser-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Model Architecture</th>
+              <th scope="col" class="text-end">Validation Accuracy</th>
+              <th scope="col" class="text-end">Validation Loss</th>
+              <th scope="col" class="text-end">Test Accuracy</th>
+              <th scope="col" class="text-end">Test Macro F1</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="fw-semibold text-info">BiLSTM (Primary)</td>
+              <td class="text-end">{{ "%.2f"|format(eval_data.validation_metrics.accuracy * 100) }}%</td>
+              <td class="text-end">{{ "%.4f"|format(eval_data.validation_metrics.loss) }}</td>
+              <td class="text-end fw-bold">{{ "%.2f"|format(eval_data.test_metrics.accuracy * 100) }}%</td>
+              <td class="text-end">{{ "%.2f"|format(eval_data.test_metrics.macro_f1 * 100) }}%</td>
+            </tr>
+            <tr>
+              <td class="fw-semibold text-warning">1D-CNN (Comparison)</td>
+              <td class="text-end">{{ "%.2f"|format(eval_data.cnn_comparison.validation_accuracy * 100) }}%</td>
+              <td class="text-end">{{ "%.4f"|format(eval_data.cnn_comparison.validation_loss) }}</td>
+              <td class="text-end fw-bold">{{ "%.2f"|format(eval_data.cnn_comparison.test_accuracy * 100) }}%</td>
+              <td class="text-end">{{ "%.2f"|format(eval_data.cnn_comparison.test_macro_f1 * 100) }}%</td>
+            </tr>
+            {% if eval_data.ensemble_comparison %}
+              <tr class="table-active">
+                <td class="fw-semibold text-success">Ensemble (BiLSTM + 1D-CNN)</td>
+                <td class="text-end">{{ "%.2f"|format(eval_data.ensemble_comparison.validation_accuracy * 100) }}%</td>
+                <td class="text-end">&mdash;</td>
+                <td class="text-end fw-bold text-success">{{ "%.2f"|format(eval_data.ensemble_comparison.test_accuracy * 100) }}%</td>
+                <td class="text-end fw-bold">{{ "%.2f"|format(eval_data.ensemble_comparison.test_macro_f1 * 100) }}%</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

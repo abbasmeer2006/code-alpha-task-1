@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Emotion Analysis Results | Emotion Recognition from Speech{% endblock %}
+
+{% block content %}
+{% set primary = result.primary_meta %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h2 ser-section-title mb-1">Speech Emotion Analysis Report</h1>
+    <p class="text-secondary mb-0 ser-break-word">
+      File: <strong class="text-light">{{ result.display_filename }}</strong> &bull;
+      Model: <span class="badge text-bg-info">{{ result.model_used }}</span>
+    </p>
+  </div>
+  <a href="{{ url_for('upload_page') }}" class="btn btn-ser-outline flex-shrink-0">
+    <i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>Analyze Another Clip
+  </a>
+</div>
+
+<section class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div
+      class="ser-card ser-card-highlight p-4 h-100 d-flex flex-column justify-content-between"
+      style="--emotion-color: {{ primary.color }}; --emotion-accent: {{ primary.accent }};"
+    >
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="text-uppercase small fw-semibold text-muted">Primary Predicted Emotion</span>
+          <span class="badge rounded-pill px-3 py-1" style="background: {{ primary.accent }}; color: {{ primary.color }}; border: 1px solid {{ primary.color }};">
+            {{ result.confidence }}% Confidence
+          </span>
+        </div>
+
+        <div class="d-flex align-items-center gap-3 my-3">
+          <div class="ser-emotion-hero-icon">
+            <i class="bi {{ primary.icon }}" aria-hidden="true"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="display-6 fw-bold mb-1" style="color: {{ primary.color }};">
+              {{ primary.emoji }} {{ result.predicted_emotion }}
+            </div>
+            <p class="text-secondary small mb-0">{{ primary.description }}</p>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <label for="confidence-meter" class="text-muted">Softmax Prediction Confidence</label>
+            <span class="fw-semibold text-light">{{ result.confidence }}%</span>
+          </div>
+          <progress
+            id="confidence-meter"
+            class="ser-progress"
+            value="{{ result.confidence }}"
+            max="100"
+            style="--progress-fill: {{ primary.color }};"
+          ></progress>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-top border-secondary border-opacity-25">
+        <label for="analyzed-audio-player" class="form-label small text-muted mb-1">Uploaded Audio Playback</label>
+        <audio
+          id="analyzed-audio-player"
+          class="w-100"
+          controls
+          src="{{ url_for('serve_uploaded_audio', filename=result.audio_filename) }}"
+        ></audio>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="ser-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">Emotion Probability Distribution</h2>
+        <span class="small text-muted">Softmax outputs across {{ result.probabilities|length }} classes</span>
+      </div>
+
+      <div style="height: 260px;">
+        <canvas id="emotion-probability-chart" aria-label="Bar chart of emotion probabilities"></canvas>
+      </div>
+      <script id="emotion-probabilities-data" type="application/json">{{ result.probabilities|tojson }}</script>
+    </div>
+  </div>
+</section>
+
+<section class="ser-card p-4 mb-4" aria-labelledby="all-emotions-heading">
+  <h2 id="all-emotions-heading" class="h5 mb-3">Detailed Emotion Breakdown</h2>
+  <div class="row g-3">
+    {% for item in result.probabilities %}
+      <div class="col-6 col-md-3">
+        <div class="ser-kpi h-100" style="border-color: {{ item.color }}44;">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-semibold" style="color: {{ item.color }};">
+              <i class="bi {{ item.icon }} me-1" aria-hidden="true"></i>{{ item.label }}
+            </span>
+            <span class="small text-light fw-bold">{{ item.probability }}%</span>
+          </div>
+          <progress
+            class="ser-progress"
+            value="{{ item.probability }}"
+            max="100"
+            style="--progress-fill: {{ item.color }};"
+            aria-label="{{ item.label }} probability {{ item.probability }}%"
+          ></progress>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="ser-card p-4 mb-4" aria-labelledby="signal-metrics-heading">
+  <h2 id="signal-metrics-heading" class="h5 mb-3">Speech Signal &amp; Acoustic Feature Diagnostics</h2>
+  <div class="row g-3">
+    <div class="col-6 col-md-3 col-xl-2">
+      <div class="ser-kpi">
+        <div class="ser-kpi-label">Original Duration</div>
+        <div class="ser-kpi-value fs-5">{{ result.audio_metadata.original_duration }}s</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 col-xl-2">
+      <div class="ser-kpi">
+        <div class="ser-kpi-label">Trimmed Speech</div>
+        <div class="ser-kpi-value fs-5">{{ result.audio_metadata.trimmed_duration }}s</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 col-xl-2">
+      <div class="ser-kpi">
+        <div class="ser-kpi-label">Sample Rate</div>
+        <div class="ser-kpi-value fs-5">{{ result.audio_metadata.sample_rate }} Hz</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 col-xl-2">
+      <div class="ser-kpi">
+        <div class="ser-kpi-label">Mean ZCR</div>
+        <div class="ser-kpi-value fs-5">{{ result.feature_summary.zcr_mean }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 col-xl-2">
+      <div class="ser-kpi">
+        <div class="ser-kpi-label">Spectral Centroid</div>
+        <div class="ser-kpi-value fs-5">{{ result.feature_summary.spectral_centroid_hz }} Hz</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 col-xl-2">
+      <div class="ser-kpi">
+        <div class="ser-kpi-label">Feature Tensor</div>
+        <div class="ser-kpi-value fs-5">
+          {% if result.feature_summary.feature_shape %}
+            {{ result.feature_summary.feature_shape[0] }}&times;{{ result.feature_summary.feature_shape[1] }}
+          {% else %}
+            {{ result.feature_summary.mfcc_shape[0] }}&times;{{ result.feature_summary.mfcc_shape[1] }}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% if result.audio_metadata.windows_analyzed %}
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="ser-kpi">
+          <div class="ser-kpi-label">Windows Analyzed</div>
+          <div class="ser-kpi-value fs-5">{{ result.audio_metadata.windows_analyzed }}</div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section aria-labelledby="visualizations-heading">
+  <h2 id="visualizations-heading" class="h5 mb-3">Acoustic Visualizations</h2>
+  <div class="row g-4">
+    <div class="col-12">
+      <figure class="ser-figure">
+        <img
+          src="{{ url_for('serve_output_image', category='waveforms', filename=result.visualizations.waveform) }}"
+          alt="Standardized speech audio waveform over 3.0 seconds"
+          width="1260"
+          height="448"
+        >
+        <figcaption>Figure 1: Standardized, noise-reduced, peak-normalized speech waveform (3.0 seconds).</figcaption>
+      </figure>
+    </div>
+
+    <div class="col-lg-6">
+      <figure class="ser-figure">
+        <img
+          src="{{ url_for('serve_output_image', category='spectrograms', filename=result.visualizations.mfcc) }}"
+          alt="MFCC heatmap across 40 cepstral coefficients over time"
+          width="1260"
+          height="476"
+          loading="lazy"
+        >
+        <figcaption>Figure 2: 40-band MFCC temporal sequence used as primary input to the neural network.</figcaption>
+      </figure>
+    </div>
+
+    <div class="col-lg-6">
+      <figure class="ser-figure">
+        <img
+          src="{{ url_for('serve_output_image', category='spectrograms', filename=result.visualizations.mel_spectrogram) }}"
+          alt="Log-Mel Spectrogram in decibels over frequency and time"
+          width="1260"
+          height="476"
+          loading="lazy"
+        >
+        <figcaption>Figure 3: Log-Mel Spectrogram showing frequency energy distribution over time.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+{% endblock %}
